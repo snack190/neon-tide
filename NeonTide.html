@@ -822,6 +822,8 @@ uniform sampler2D uScene, uBloomA, uBloomB;
 uniform vec2 uTexel;
 uniform float uTime, uExposure, uUnder, uDay, uAspect;
 out vec4 o;
+const float TAU = 6.283185307;
+const float WO = TAU / 27.0;
 float luma(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
 vec3 hdrAt(vec2 uv){
   uv = clamp(uv, vec2(0.001), vec2(0.999));
