@@ -2024,7 +2024,7 @@ const mainSailX = (y,z) => sailXAt(0.0, 0.60, 1.56, z, 0.58, 0.24, y);
   }
   // leech glow following the A-B edge
   for (let k=0;k<rows;k++){
-    const y = mix(yMax, yMin, (k+0.5)/rows), xr = rightAt(y);
+    const y = mix(yMax, yMin, (k+0.5)/rows), xr = rightAt(y), xl = A[0] + 0.015;
     if (xr - xl > 0.035) sailB.add(xr, y, zBase+0.036, 0.022, (yMax-yMin)/rows*0.88, 0.032, C(0xff9be0), 0.62, 1);
   }
   // jib stay cable from fore mast top to bowsprit tip
