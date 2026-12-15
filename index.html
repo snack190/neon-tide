@@ -597,14 +597,9 @@ void main(){
   // crest foam + surface sparkle
   float crest = smoothstep(0.10 * uWaveAmp, 0.155 * uWaveAmp, vTop) * isTop;
   float foam = smoothstep(0.35, 0.85, crest + edge * crest * 0.55) * isTop;
-  // trailing wake foam band in open water
-  float behind = uShip.x - vWP.x;
-  float wake = isTop * smoothstep(1.35, 1.95, behind) * (1.0 - smoothstep(4.4, 5.2, behind));
-  float wid = 0.22 + behind * 0.11;
-  float band = 1.0 - smoothstep(wid * 0.35, wid, abs(vWP.z - uShip.z));
-  float wav = 0.55 + 0.45 * sin(vWP.x * 17.0 + w * 6.0 + vWP.z * 8.0 + behind * 2.0);
-  wake *= band * wav;
-  base = mix(base, vec3(0.42, 0.72, 0.88), clamp(wake, 0.0, 1.0) * 0.45);
+  // soft waterline glow around the hull (wake foam is drawn additively along the heading)
+  float wake = (1.0 - smoothstep(0.45, 1.25, length(vWP.xz - uShip.xz))) * isTop;
+  base = mix(base, vec3(0.36, 0.64, 0.80), wake * 0.32);
   // specular glints
   vec3 R = reflect(-normalize(uKeyDir), N);
   float spec = pow(max(dot(R, V), 0.0), 48.0) * isTop;
@@ -613,7 +608,7 @@ void main(){
   col += vec3(0.70, 0.90, 1.0) * spec * 0.7;
   float alpha = mix(0.24, 0.42, isTop) + fres * 0.15;
   alpha = mix(alpha, 0.92, foam * 0.9);
-  alpha = clamp(alpha + clamp(wake, 0.0, 1.0) * 0.14, 0.0, 0.95);
+  alpha = clamp(alpha + clamp(wake, 0.0, 1.0) * 0.06, 0.0, 0.95);
   o = vec4(col, alpha);
 }`;
 
@@ -864,9 +859,9 @@ void main(){
   float ct = uTime * WO;
   float ca = sin(cp.x * 26.0 + ct * 2.0 + sin(cp.y * 11.0 + ct * 3.0) * 1.8) * sin(cp.y * 32.0 - ct * 4.0 + sin(cp.x * 13.0 + ct * 2.0) * 1.5);
   float caust = smoothstep(0.35, 0.92, ca);
-  vec3 uw = col * vec3(0.60, 0.93, 1.05) + vec3(0.0, 0.025, 0.055);
-  uw += vec3(0.04, 0.15, 0.19) * caust * (0.5 + 0.5 * (1.0 - smoothstep(0.2, 0.9, length(cp))));
-  col = mix(col, uw, uUnder * 0.82);
+  vec3 uw = col * vec3(0.74, 0.95, 1.03) + vec3(0.0, 0.012, 0.028);
+  uw += vec3(0.025, 0.10, 0.13) * caust * (0.5 + 0.5 * (1.0 - smoothstep(0.2, 0.9, length(cp))));
+  col = mix(col, uw, uUnder * 0.6);
   // gamma + gentle saturation lift for vivid neon colors
   col = pow(max(col, 0.0), vec3(1.0 / 2.2));
   col = mix(vec3(luma(col)), col, 1.10);
@@ -2168,7 +2163,7 @@ function updateShip(t){
   const slopeX = (hA - hB) / 1.44, slopeZ = (hC - hD) / 0.92;
   const pitch = Math.atan(slopeX) * 0.88 + 0.022*Math.sin(WO*3.0*t + 0.7);
   const roll = -Math.atan(slopeZ) * 0.82 + 0.028*Math.sin(WO*2.0*t + 2.1);
-  const yaw = 0.022*Math.sin(WO*2.0*t + 0.2);
+  const yaw = -0.38 + 0.022*Math.sin(WO*2.0*t + 0.2);
   shipInfo.x = sx; shipInfo.y = sy; shipInfo.z = sz;
   let m = M4.mul(M4.trans(sx, sy, sz), M4.mul(M4.rotY(yaw), M4.mul(M4.rotZ(pitch), M4.rotX(roll))));
   shipMatNow.set(m);
@@ -2226,9 +2221,9 @@ const jellySpecs = [
   {x: 3.55, y:-0.72, z:-0.34,ph:5.2, sc:0.82, a:0x5af2ff, b:0xb07cff}
 ];
 const bubblesSpecs = [];
-for (let i=0;i<44;i++){
+for (let i=0;i<30;i++){
   const z = -0.75 + hash1(i*5.7+0.3)*1.65, x = -5.25 + hash1(i*3.1+1.7)*9.35;
-  bubblesSpecs.push({x, z, start:hash1(i*7.3+2.1), cyc:2 + Math.floor(hash1(i*11.1+4.4)*3), ph:hash1(i*13.7)*TAU, s:0.022 + hash1(i*17.3)*0.022});
+  bubblesSpecs.push({x, z, start:hash1(i*7.3+2.1), cyc:2 + Math.floor(hash1(i*11.1+4.4)*3), ph:hash1(i*13.7)*TAU, s:0.018 + hash1(i*17.3)*0.017});
 }
 const crestSpecs = [];
 for (let i=0;i<28;i++){
@@ -2237,16 +2232,16 @@ for (let i=0;i<28;i++){
   crestSpecs.push({x, z, s:0.05 + hash1(i*3.7)*0.035, ph:hash1(i*7.1)*TAU});
 }
 const petalSpecs = [];
-for (let i=0;i<26;i++){
+for (let i=0;i<18;i++){
   petalSpecs.push({
     x:-4.3 + hash1(i*3.3+1.1)*8.2, y:0.55 + hash1(i*5.1+2.2)*0.62, z:-0.72 + hash1(i*7.7+3.3)*1.35,
-    ph:hash1(i*11.3)*TAU, s:0.026 + hash1(i*13.1)*0.02, c:[0xff8fc7,0xffb7dc,0xff6db7,0xffd4e8][i%4]
+    ph:hash1(i*11.3)*TAU, s:0.020 + hash1(i*13.1)*0.016, c:[0xff8fc7,0xffb7dc,0xff6db7,0xffd4e8][i%4]
   });
 }
 const sparkleSpecs = [];
-for (let i=0;i<26;i++){
+for (let i=0;i<18;i++){
   const z = -1.05 + hash1(i*4.7+5.5)*2.1, x = -5.3 + hash1(i*8.3+3.1)*9.4;
-  sparkleSpecs.push({x, z, y: seabedTop(x,z)+0.08+hash1(i*2.9)*0.22, ph:hash1(i*6.7)*TAU, s:0.024+hash1(i*9.9)*0.022, c:i%3===0?0xffd27a:0x7ff4ff});
+  sparkleSpecs.push({x, z, y: seabedTop(x,z)+0.08+hash1(i*2.9)*0.22, ph:hash1(i*6.7)*TAU, s:0.020+hash1(i*9.9)*0.016, c:i%3===0?0xffd27a:0x7ff4ff});
 }
 const K_SEGS = [
   [0.455,0.10,0.115,0.10, 0xff7c2e, .24], [0.385,0.115,0.185,0.17, 0xff8a30, .23],
@@ -2508,20 +2503,22 @@ function fillAdditive(t, shipMat, info){
       }
     }
   }
-  // trailing wake + bow foam + spray
-  for (let i=0;i<15;i++){
-    const d = 1.62 + i*0.20, x = info.x - d, sp = 0.075 + i*0.018;
+  // trailing wake + bow foam + spray (follows the ship's heading)
+  for (let i=0;i<9;i++){
+    const d = 2.35 + i*0.15, sp = 0.075 + i*0.022;
     const wob = 0.035*Math.sin(i*1.7 + WO*4.0*t);
     for (const side of [-1,1]){
-      const z = info.z + side*sp*0.72 + wob*side + 0.05*Math.sin(WO*3.0*t + i*0.8);
-      const y = waveH(x, z, t) + 0.058, life = 1.0 - i/16.5;
-      const al = (0.2 + 0.48*life) * (0.72 + 0.28*Math.sin(WO*5.0*t + i*1.2));
+      const lz = side*sp*0.72 + wob*side + 0.05*Math.sin(WO*3.0*t + i*0.8);
+      const wp = M4.point(shipMat, [-d, 0, lz]);
+      const x = wp[0], z = wp[2];
+      const y = waveH(x, z, t) + 0.058, life = 1.0 - i/10.0;
+      const al = (0.2 + 0.55*life) * (0.72 + 0.28*Math.sin(WO*5.0*t + i*1.2));
       addB.add(x, y, z, 0.10 + 0.03*hash1(i), 0.028, 0.066 + 0.015*hash1(i*2.2), C(0xdff8ff), 1.35, al);
-      if (i%3===0) addB.add(x - 0.02, y + 0.02, z + 0.05, 0.06, 0.04, 0.05, C(0x9ff4ff), 1.4, al*0.6);
+      if (i%3===0) addB.add(x, y + 0.02, z, 0.06, 0.04, 0.055, C(0x9ff4ff), 1.15, al*0.55);
     }
     if (i%2===0){
-      const z = info.z + 0.03*Math.sin(WO*4.0*t + i);
-      addB.add(x, waveH(x, z, t) + 0.06, z, 0.07, 0.025, 0.10, C(0xffffff), 1.3, 0.22*(1.0 - i/17.5));
+      const wp = M4.point(shipMat, [-d, 0, 0.03*Math.sin(WO*4.0*t + i)]);
+      addB.add(wp[0], waveH(wp[0], wp[2], t) + 0.06, wp[2], 0.07, 0.025, 0.10, C(0xffffff), 1.15, 0.22*(1.0 - i/10.5));
     }
   }
   for (const side of [-1,1]) for (let k=0;k<3;k++){
@@ -2553,13 +2550,13 @@ function fillAdditive(t, shipMat, info){
     const y = p.y + 0.17*Math.sin(WO*2.0*t + p.ph + 0.6) + 0.045*Math.sin(WO*5.0*t + p.ph);
     const z = p.z + 0.19*Math.cos(WO*t + p.ph) + 0.055*Math.sin(WO*4.0*t + p.ph);
     const s = p.s*(0.8 + 0.3*Math.sin(WO*6.0*t + p.ph));
-    addB.add(x, Math.min(y, 1.62), z, s, s*0.55, s*1.25, C(p.c), 1.25, 0.48 + 0.2*Math.sin(WO*3.0*t + p.ph*3.0), 0, 0.4*Math.sin(WO*2.0*t + p.ph), 0.6);
+    addB.add(x, Math.min(y, 1.62), z, s*0.85, s*0.5, s*1.05, C(p.c), 1.05, 0.36 + 0.16*Math.sin(WO*3.0*t + p.ph*3.0), 0, 0.4*Math.sin(WO*2.0*t + p.ph), 0.6);
   }
   // floating neon dust motes in the bottle air
-  for (let i=0;i<22;i++){
+  for (let i=0;i<14;i++){
     const x0 = -4.8 + hash1(i*3.7 + 0.8)*9.1, y0 = 0.36 + hash1(i*5.9 + 2.4)*0.92, z0 = -0.68 + hash1(i*8.3 + 1.6)*1.28;
     const x = x0 + 0.18*Math.sin(WO*t + i*1.7), y = y0 + 0.07*Math.sin(WO*2.0*t + i*2.3), z = z0 + 0.14*Math.cos(WO*t + i*0.9);
-    addB.add(x, Math.min(y, 1.68), z, 0.024, 0.024, 0.024, C(i%3===0 ? 0xffc247 : (i%3===1 ? 0x7ff4ff : 0xff7ad0)), 1.5, 0.3 + 0.25*Math.sin(WO*3.0*t + i*1.3), 0, 0, 0.7);
+    addB.add(x, Math.min(y, 1.68), z, 0.018, 0.018, 0.018, C(i%3===0 ? 0xffc247 : (i%3===1 ? 0x7ff4ff : 0xff7ad0)), 1.2, 0.22 + 0.15*Math.sin(WO*3.0*t + i*1.3), 0, 0, 0.7);
   }
 }
 
@@ -2804,9 +2801,11 @@ function toggleUnderwater(){
   if (state.under){ state.under = false; underGoal = 0; returnHome(); }
   else {
     state.under = true; state.closeup = false; lastCloseTarget = null; underGoal = 1;
-    normalizeYaw(); camGoal.yaw = clamp(cam.yaw, -2.2, 2.2) + 0.35;
-    camGoal.tx = -0.12; camGoal.ty = -0.92; camGoal.tz = 0.08;
-    camGoal.dist = 5.7; camGoal.pitch = 0.025;
+    normalizeYaw();
+    const ua = Math.max(0.35, cssW / Math.max(1, cssH));
+    camGoal.yaw = 0.32;
+    camGoal.tx = -0.05; camGoal.ty = -0.98; camGoal.tz = 0.10;
+    camGoal.dist = clamp(11.2 / ua, 5.8, 11.0); camGoal.pitch = 0.02;
     userMovedCamera = false;
   }
   syncUI();
