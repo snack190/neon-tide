@@ -346,18 +346,18 @@ void main(){
   float w = uT * WO;
   float elev = dir.y;
   // deep navy night sky
-  vec3 nightTop = vec3(0.0025, 0.004, 0.014);
-  vec3 nightMid = vec3(0.010, 0.022, 0.058);
-  vec3 nightLow = vec3(0.022, 0.045, 0.085);
+  vec3 nightTop = vec3(0.0008, 0.0016, 0.0055);
+  vec3 nightMid = vec3(0.0028, 0.0065, 0.019);
+  vec3 nightLow = vec3(0.007, 0.015, 0.034);
   vec3 night = mix(nightMid, nightTop, smoothstep(0.05, 0.85, elev));
   night = mix(night, nightLow, 1.0 - smoothstep(-0.6, 0.05, elev));
   // slow drifting nebula clouds (periodic)
   vec3 np = dir * 2.3 + vec3(0.25*sin(w), 0.16*cos(w), 0.0);
   float n1 = fbm(np + vec3(3.1, 0.0, 1.7));
   float n2 = fbm(np * 1.7 + vec3(-4.0, 2.0, 0.5));
-  vec3 neb = vec3(0.055, 0.014, 0.16) * smoothstep(0.42, 0.82, n1) * 0.55;
-  neb += vec3(0.0, 0.075, 0.14) * smoothstep(0.48, 0.86, n2) * 0.5;
-  neb += vec3(0.16, 0.025, 0.11) * smoothstep(0.58, 0.9, n1*n2*1.7) * 0.5;
+  vec3 neb = vec3(0.055, 0.014, 0.16) * smoothstep(0.48, 0.86, n1) * 0.28;
+  neb += vec3(0.0, 0.075, 0.14) * smoothstep(0.52, 0.9, n2) * 0.24;
+  neb += vec3(0.16, 0.025, 0.11) * smoothstep(0.62, 0.92, n1*n2*1.7) * 0.26;
   night += neb;
   // stars
   float s = 0.0;
@@ -365,10 +365,10 @@ void main(){
   s += starLayer(dir, 92.0, 0.79, 5.3, 5.0) * 0.8;
   s += starLayer(dir, 170.0, 0.84, 9.1, 7.0) * 0.45;
   vec3 starTint = mix(vec3(0.65,0.86,1.0), vec3(1.0,0.72,0.9), hash13(floor(dir*48.0)+3.3));
-  night += starTint * s * 1.3;
+  night += starTint * s * 1.8;
   // brighter twinkling beacon stars
   float big = starLayer(dir, 19.0, 0.9, 2.2, 2.0);
-  night += vec3(0.8,0.95,1.0) * big * 2.2;
+  night += vec3(0.8,0.95,1.0) * big * 2.6;
   // warm daybreak / synthwave daylight sky
   vec3 dayTop = vec3(0.035, 0.14, 0.32);
   vec3 dayMid = vec3(0.12, 0.38, 0.58);
@@ -380,7 +380,7 @@ void main(){
   day += starTint * s * 0.12;
   vec3 col = mix(night, day, uDay);
   // soft horizon haze
-  col += vec3(0.02,0.07,0.11) * smoothstep(0.35, 1.0, 1.0 - abs(elev + 0.15)) * 0.25 * (1.0 - uDay*0.5);
+  col += vec3(0.02,0.07,0.11) * smoothstep(0.35, 1.0, 1.0 - abs(elev + 0.15)) * 0.11 * (1.0 - uDay*0.5);
   // subtle dither
   col += (hash13(vec3(gl_FragCoord.xy, 1.0)) - 0.5) * 0.004;
   o = vec4(max(col, 0.0), 1.0);
@@ -455,7 +455,7 @@ void main(){
   vec3 lit = base * (amb * (0.55 + 0.6 * hemi) + uKeyCol * ndl);
   lit += uKeyCol * spec * (0.25 + 0.75 * dot(base, vec3(0.33)));
   lit += base * rim * vec3(0.16, 0.32, 0.5) * 0.75;
-  vec3 em = base * vEmis * (2.15 + 0.25 * uDay);
+  vec3 em = base * vEmis * (1.55 + 0.18 * uDay);
   o = vec4(lit + em, 1.0);
 }`;
 
@@ -514,7 +514,7 @@ void main(){
   vec3 lit = base * (mix(uAmbBot, uAmbTop, hemi) * 1.05 + uKeyCol * (0.28 + ndl * 0.95 + trans));
   float rim = pow(clamp(1.0 - abs(dot(N, V)), 0.0, 1.0), 2.6);
   lit += base * rim * vec3(0.4, 0.8, 1.0) * 0.55;
-  lit += base * vEmis * 2.25;
+  lit += base * vEmis * 1.7;
   // subtle woven cloth luminance variation across height
   lit *= 0.94 + 0.06 * sin(vWP.y * 26.0 + vWP.x * 8.0);
   o = vec4(lit, clamp(vAlpha, 0.0, 1.0));
@@ -576,27 +576,27 @@ void main(){
   float isTop = smoothstep(0.46, 0.5, vLP.y);
   float depthFac = clamp((-vWP.y) / 1.9, 0.0, 1.0);
   float hfac = 1.0 - depthFac;
-  vec3 deepC = mix(vec3(0.004, 0.018, 0.070), vec3(0.012, 0.055, 0.15), uDay);
-  vec3 midC = mix(vec3(0.012, 0.14, 0.34), vec3(0.03, 0.30, 0.52), uDay);
-  vec3 cyanC = vec3(0.06, 0.52, 0.78);
-  vec3 base = mix(deepC, midC, smoothstep(0.15, 0.78, hfac));
-  base = mix(base, cyanC, smoothstep(0.62, 0.96, hfac) * 0.7 + fres * 0.25);
-  // voxel cell seams on the top surface
+  vec3 deepC = mix(vec3(0.003, 0.012, 0.052), vec3(0.008, 0.04, 0.105), uDay);
+  vec3 midC  = mix(vec3(0.008, 0.075, 0.22), vec3(0.02, 0.18, 0.36), uDay);
+  // cross-section wall: deep blue gradient with caustics and neon ribbons
+  vec3 sideC = mix(deepC, midC, smoothstep(0.05, 0.85, hfac));
+  float ca = sin(vWP.x * 11.0 + w * 4.0 + sin(vWP.z * 8.0 + w * 2.0) * 1.5) * sin(vWP.z * 13.0 - w * 3.0 + sin(vWP.x * 7.0 + w) * 1.2);
+  float caust = smoothstep(0.35, 0.95, ca) * (0.3 + 0.7 * hfac);
+  sideC += vec3(0.03, 0.16, 0.26) * caust * 0.55;
+  float rb1 = 1.0 - smoothstep(0.0, 0.032, abs(vWP.y + 0.38 + 0.09 * sin(vWP.x * 1.4 + w * 2.0)));
+  float rb2 = 1.0 - smoothstep(0.0, 0.028, abs(vWP.y + 0.92 + 0.10 * sin(vWP.x * 1.1 - w * 3.0 + 1.4)));
+  sideC += vec3(0.05, 0.28, 0.40) * rb1 * 0.38 * (1.0 - depthFac * 0.35);
+  sideC += vec3(0.34, 0.025, 0.26) * rb2 * 0.34;
+  // luminous rolling top surface
+  vec3 topBase = mix(midC, vec3(0.035, 0.30, 0.55), smoothstep(0.25, 0.8, hfac));
+  topBase = mix(topBase, vec3(0.06, 0.52, 0.76), smoothstep(0.55, 0.95, hfac) * 0.55 + fres * 0.25);
   vec2 g = abs(fract(vXZ / uCell) - 0.5);
   float edge = smoothstep(0.41, 0.5, max(g.x, g.y));
-  base += vec3(0.06, 0.28, 0.42) * edge * isTop * 0.55;
-  // animated caustics / neon bands inside the water
-  float ca = sin(vWP.x * 11.0 + w * 4.0 + sin(vWP.z * 8.0 + w * 2.0) * 1.5) * sin(vWP.z * 13.0 - w * 3.0 + sin(vWP.x * 7.0 + w) * 1.2);
-  float caust = smoothstep(0.3, 0.95, ca) * (0.35 + 0.65 * hfac);
-  base += vec3(0.05, 0.30, 0.42) * caust * (0.6 + 0.25 * sin(w * 2.0 + vWP.x * 2.0));
-  // luminous depth ribbons (cyan / magenta)
-  float rb1 = 1.0 - smoothstep(0.0, 0.035, abs(vWP.y + 0.42 + 0.09 * sin(vWP.x * 1.4 + w * 2.0)));
-  float rb2 = 1.0 - smoothstep(0.0, 0.03, abs(vWP.y + 0.95 + 0.10 * sin(vWP.x * 1.1 - w * 3.0 + 1.4)));
-  base += vec3(0.05, 0.32, 0.44) * rb1 * 0.55 * (1.0 - depthFac*0.4);
-  base += vec3(0.42, 0.03, 0.33) * rb2 * 0.48;
+  topBase += vec3(0.07, 0.32, 0.46) * edge * 0.8;
+  vec3 base = mix(sideC, topBase, isTop);
   // crest foam + surface sparkle
   float crest = smoothstep(0.10 * uWaveAmp, 0.155 * uWaveAmp, vTop) * isTop;
-  float foam = smoothstep(0.35, 0.85, crest + edge * crest * 0.55);
+  float foam = smoothstep(0.35, 0.85, crest + edge * crest * 0.55) * isTop;
   // trailing wake foam band in open water
   float behind = uShip.x - vWP.x;
   float wake = isTop * smoothstep(1.35, 1.95, behind) * (1.0 - smoothstep(4.4, 5.2, behind));
@@ -604,16 +604,16 @@ void main(){
   float band = 1.0 - smoothstep(wid * 0.35, wid, abs(vWP.z - uShip.z));
   float wav = 0.55 + 0.45 * sin(vWP.x * 17.0 + w * 6.0 + vWP.z * 8.0 + behind * 2.0);
   wake *= band * wav;
-  base = mix(base, vec3(0.5, 0.82, 0.95), clamp(wake, 0.0, 1.0) * 0.5);
+  base = mix(base, vec3(0.42, 0.72, 0.88), clamp(wake, 0.0, 1.0) * 0.45);
   // specular glints
   vec3 R = reflect(-normalize(uKeyDir), N);
   float spec = pow(max(dot(R, V), 0.0), 48.0) * isTop;
-  vec3 foamC = vec3(0.78, 0.95, 1.0);
-  vec3 col = mix(base, foamC, foam * 0.85);
-  col += vec3(0.75, 0.92, 1.0) * spec * 0.8;
-  float alpha = mix(0.385, 0.53, isTop) + fres * 0.2;
-  alpha = mix(alpha, 0.94, foam * 0.9);
-  alpha = clamp(alpha + clamp(wake, 0.0, 1.0) * 0.16, 0.0, 0.96);
+  vec3 foamC = vec3(0.80, 0.96, 1.0);
+  vec3 col = mix(base, foamC, foam * 0.8);
+  col += vec3(0.70, 0.90, 1.0) * spec * 0.7;
+  float alpha = mix(0.24, 0.42, isTop) + fres * 0.15;
+  alpha = mix(alpha, 0.92, foam * 0.9);
+  alpha = clamp(alpha + clamp(wake, 0.0, 1.0) * 0.14, 0.0, 0.95);
   o = vec4(col, alpha);
 }`;
 
@@ -674,14 +674,14 @@ void main(){
   vec3 env = mix(vec3(0.015, 0.03, 0.065), vec3(0.06, 0.13, 0.22), smoothstep(-0.5, 0.85, R.y));
   env += vec3(0.10, 0.03, 0.13) * smoothstep(-0.3, 0.9, R.x) * 0.5;
   env = mix(env, env * vec3(1.25, 1.1, 0.95) + vec3(0.04, 0.025, 0.01), uDay * 0.55);
-  vec3 studio = vec3(0.72, 0.94, 1.0) * strips * (1.15 + 0.45 * uDay);
+  vec3 studio = vec3(0.72, 0.94, 1.0) * strips * (0.82 + 0.3 * uDay);
   // neck and lip have extra thickness
   float thick = smoothstep(6.2, 7.9, vLP.x) * 0.25;
   float a = 0.036 + fres * 0.5 + thick * 0.12 + fres2 * 0.16;
-  a = clamp(a + strips * 0.22, 0.0, 0.94);
+  a = clamp(a + strips * 0.15, 0.0, 0.94);
   vec3 col = refr * tint * (0.96 - 0.10 * fres) * a;
   col += env * env * 1.8 * a + studio;
-  col += vec3(0.45, 0.82, 1.0) * fres2 * (0.45 + 0.25 * uDay) + vec3(0.9, 0.42, 0.75) * fres2 * 0.12;
+  col += vec3(0.45, 0.82, 1.0) * fres2 * (0.34 + 0.2 * uDay) + vec3(0.9, 0.42, 0.75) * fres2 * 0.10;
   // tiny chromatics on grazing rim
   col += vec3(0.05, 0.10, 0.14) * fres * 0.3;
   o = vec4(col, a);
@@ -736,7 +736,7 @@ void main(){
   vec3 lit = base * (mix(uAmbBot, uAmbTop, hemi) * (0.55 + 0.55 * hemi) + uKeyCol * ndl);
   lit += uKeyCol * spec;
   lit += base * rim * vec3(0.2, 0.35, 0.5) * 0.6;
-  lit += base * vEmis * 2.4;
+  lit += base * vEmis * 1.8;
   o = vec4(lit, 1.0);
 }`;
 
@@ -768,7 +768,7 @@ precision highp float;
 in vec3 vCol;
 in float vA;
 out vec4 o;
-void main(){ o = vec4(vCol * vA, 1.0); }`;
+void main(){ o = vec4(vCol * vA * 0.82, 1.0); }`;
 
 /* ---------- rigging lines ---------- */
 const LINE_VS = `#version 300 es
@@ -830,7 +830,7 @@ vec3 hdrAt(vec2 uv){
   vec3 sc = texture(uScene, uv).rgb;
   vec3 b1 = texture(uBloomA, uv).rgb;
   vec3 b2 = texture(uBloomB, uv).rgb;
-  return sc + b1 * 0.72 + b2 * 0.58;
+  return sc + b1 * 0.42 + b2 * 0.30;
 }
 vec3 aces(vec3 x){
   const float a=2.51, b=0.03, c=2.43, d=0.59, e=0.14;
@@ -867,8 +867,9 @@ void main(){
   vec3 uw = col * vec3(0.60, 0.93, 1.05) + vec3(0.0, 0.025, 0.055);
   uw += vec3(0.04, 0.15, 0.19) * caust * (0.5 + 0.5 * (1.0 - smoothstep(0.2, 0.9, length(cp))));
   col = mix(col, uw, uUnder * 0.82);
-  // gamma
+  // gamma + gentle saturation lift for vivid neon colors
   col = pow(max(col, 0.0), vec3(1.0 / 2.2));
+  col = mix(vec3(luma(col)), col, 1.10);
   // vignette + gentle split tone
   float vig = 1.0 - smoothstep(0.30, 1.02, length(cp * vec2(0.92, 1.05)));
   col *= mix(0.62, 1.0, vig);
@@ -1648,19 +1649,19 @@ for (const xx of [1.57, 2.21]){
     const t = clamp((oy + R)/(2*R), 0, 1);
     const hexc = t > 0.72 ? 0xffb45e : (t > 0.48 ? 0xff7f5c : (t > 0.26 ? 0xff5f76 : 0xff3f95));
     const depth = 0.12 + 0.10*Math.cos(clamp(rr/R,0,1)*PI*0.5);
-    worldB.add(cx+ox, cy+oy, cz, s*0.94, s*0.94, depth, C(hexc), 1.15, 1);
-    if (rr < R - 0.10 && gy % 2 === 0) worldB.add(cx+ox, cy+oy, cz+0.06, s*0.78, s*0.78, 0.032, C(hexc), 1.45, 1);
+    worldB.add(cx+ox, cy+oy, cz, s*0.94, s*0.94, depth, C(hexc), 0.92, 1);
+    if (rr < R - 0.10 && gy % 2 === 0) worldB.add(cx+ox, cy+oy, cz+0.06, s*0.78, s*0.78, 0.032, C(hexc), 1.08, 1);
   }
   // voxel halo dashes
   for (let k=0;k<18;k++){
     const a = k/18*TAU;
-    if (k%2===0) worldB.add(cx+Math.cos(a)*(R+0.085), cy+Math.sin(a)*(R+0.085), cz-0.02, 0.042, 0.042, 0.05, C(0xff8a6a), 1.25, 1);
-    worldB.add(cx+Math.cos(a)*(R+0.055), cy+Math.sin(a)*(R+0.055), cz-0.05, 0.022, 0.022, 0.035, C(0xffc56b), 1.35, 1);
+    if (k%2===0) worldB.add(cx+Math.cos(a)*(R+0.085), cy+Math.sin(a)*(R+0.085), cz-0.02, 0.042, 0.042, 0.05, C(0xff8a6a), 1.0, 1);
+    worldB.add(cx+Math.cos(a)*(R+0.055), cy+Math.sin(a)*(R+0.055), cz-0.05, 0.022, 0.022, 0.035, C(0xffc56b), 1.05, 1);
   }
   // floating golden motes around the sun
   for (let k=0;k<8;k++){
     const a = k/8*TAU + 0.3;
-    worldB.add(cx+Math.cos(a)*(R+0.16), cy+Math.sin(a)*(R+0.13), cz+0.06, 0.022, 0.022, 0.022, C(0xffe2a0), 1.7, 1);
+    worldB.add(cx+Math.cos(a)*(R+0.16), cy+Math.sin(a)*(R+0.13), cz+0.06, 0.022, 0.022, 0.022, C(0xffe2a0), 1.3, 1);
   }
 }
 
@@ -1939,7 +1940,7 @@ function addBattenSail(cfg){
     const nseg = 5;
     for (let k=0;k<nseg;k++){
       const zc = -halfW + (k+0.5)*(2*halfW/nseg);
-      sailB.add(X(zc,yy)+0.034, yy, zc, 0.03, 0.013, (2*halfW/nseg)*0.985, C(seamHex), 1.45, 1);
+      sailB.add(X(zc,yy)+0.034, yy, zc, 0.03, 0.013, (2*halfW/nseg)*0.985, C(seamHex), 0.95, 1);
     }
   }
   // glowing leech edges
@@ -1947,7 +1948,7 @@ function addBattenSail(cfg){
     const yc = mix(yb,yt,(j+0.5)/rows), rowH = ((yt-yb)/rows)*0.9;
     for (const sgn of [-1,1]){
       const zc = sgn*(halfW - 0.012);
-      sailB.add(X(zc,yc)+0.03, yc, zc, 0.032, rowH, 0.02, C(edgeHex), 0.58, 1);
+      sailB.add(X(zc,yc)+0.03, yc, zc, 0.032, rowH, 0.02, C(edgeHex), 0.4, 1);
     }
   }
 }
@@ -1968,13 +1969,13 @@ const mainSailX = (y,z) => sailXAt(0.0, 0.60, 1.56, z, 0.58, 0.24, y);
     const yy = sy + oy, zz = sz + oz;
     const ring = rr > sr - 0.045;
     const hexc = ring ? 0xffa63d : (gx + gy < -2 ? 0xffe07a : 0xffc64e);
-    sailB.add(mainSailX(yy,zz)+0.042, yy, zz, 0.03, px*0.93, px*0.93, C(hexc), 1.62, 1);
+    sailB.add(mainSailX(yy,zz)+0.042, yy, zz, 0.03, px*0.93, px*0.93, C(hexc), 1.12, 1);
   }
   // sun rays
   for (let k=0;k<16;k++){
     const a = k/16*TAU, long = k%2===0;
     const r1 = sr + 0.045, r2 = sr + (long ? 0.115 : 0.08);
-    for (const [rr, ss, ee] of [[r1, 0.038, 1.55],[r2, 0.030, 1.35]]){
+    for (const [rr, ss, ee] of [[r1, 0.038, 1.15],[r2, 0.030, 0.95]]){
       const yy = sy + Math.sin(a)*rr, zz = sz + Math.cos(a)*rr;
       if (yy < 0.63 || yy > 1.54) continue;
       sailB.add(mainSailX(yy,zz)+0.04, yy, zz, 0.028, ss, ss, C(long ? 0xffd46a : 0xff9a4a), ee, 1);
@@ -1987,7 +1988,7 @@ const mainSailX = (y,z) => sailXAt(0.0, 0.60, 1.56, z, 0.58, 0.24, y);
     const yy = mix(1.445, 0.80, i/(NB-1)), zz = boltZ[i];
     const bx = mainSailX(yy,zz) + 0.072;
     sailB.add(bx-0.018, yy, zz, 0.026, 0.082, 0.077, C(0x300818), 0, 1);
-    sailB.add(bx, yy, zz, 0.03, 0.064, 0.05, C(0xfff4b4), 2.0, 1);
+    sailB.add(bx, yy, zz, 0.03, 0.064, 0.05, C(0xfff4b4), 1.45, 1);
   }
 }
 
@@ -2020,12 +2021,12 @@ const mainSailX = (y,z) => sailXAt(0.0, 0.60, 1.56, z, 0.58, 0.24, y);
     }
     // glowing seams on lower boundary
     const xb = rightAt(y0+0.008), spanB = xb - xl;
-    if (spanB > 0.045) sailB.add(xl + spanB/2, y0+0.008, zBase+0.038, spanB*0.97, 0.013, 0.03, C(0xff9be0), 1.4, 1);
+    if (spanB > 0.045) sailB.add(xl + spanB/2, y0+0.008, zBase+0.038, spanB*0.97, 0.013, 0.03, C(0xff9be0), 0.95, 1);
   }
   // leech glow following the A-B edge
   for (let k=0;k<rows;k++){
     const y = mix(yMax, yMin, (k+0.5)/rows), xr = rightAt(y), xl = A[0] + 0.015;
-    if (xr - xl > 0.035) sailB.add(xr, y, zBase+0.036, 0.022, (yMax-yMin)/rows*0.88, 0.032, C(0xff9be0), 0.62, 1);
+    if (xr - xl > 0.035) sailB.add(xr, y, zBase+0.036, 0.022, (yMax-yMin)/rows*0.88, 0.032, C(0xff9be0), 0.42, 1);
   }
   // jib stay cable from fore mast top to bowsprit tip
   addBeam(shipB, [1.20, 1.44, 0.10], [2.84, 0.705, 0.055], 0.015, 0x8a5a6a, 0, 1);
@@ -2445,7 +2446,7 @@ function fillAdditive(t, shipMat, info){
   // underwater light shafts
   const rayX = [-4.55, -3.2, -1.7, -0.1, 1.45, 2.95], rayZ = [0.34, -0.18, 0.6, 0.02, 0.52, -0.28];
   for (let i=0;i<rayX.length;i++){
-    const op = 0.06 + 0.028*Math.sin(WO*2.0*t + i*1.7);
+    const op = 0.04 + 0.016*Math.sin(WO*2.0*t + i*1.7);
     const cx = rayX[i] + 0.11*Math.sin(WO*t + i), cz = rayZ[i];
     addB.add(cx, -0.68, cz, 0.48, 1.42, 0.055, C(0x45bfdf), 1.05, op*0.55, 0, 0.17, 0);
     addB.add(cx + 0.10, -0.61, cz + 0.04, 0.17, 1.16, 0.04, C(0x9fefff), 1.3, op, 0, 0.20, 0);
@@ -2453,8 +2454,8 @@ function fillAdditive(t, shipMat, info){
   // bioluminescent floor glints
   for (const sp of sparkleSpecs){
     const c = C(sp.c), fl = Math.pow(Math.max(0, Math.sin(WO*3.0*t + sp.ph)), 2.0);
-    addB.add(sp.x, sp.y, sp.z, sp.s*1.8, sp.s*0.8, sp.s*1.8, c, 0.8, 0.10, 0, 0, 0.6);
-    if (fl > 0.06) addB.add(sp.x, sp.y + 0.03*Math.sin(WO*2.0*t + sp.ph), sp.z, sp.s, sp.s*0.7, sp.s, c, 1.7, fl*0.78, 0, 0, 0.6);
+    addB.add(sp.x, sp.y, sp.z, sp.s*1.8, sp.s*0.8, sp.s*1.8, c, 0.65, 0.06, 0, 0, 0.6);
+    if (fl > 0.06) addB.add(sp.x, sp.y + 0.03*Math.sin(WO*2.0*t + sp.ph), sp.z, sp.s, sp.s*0.7, sp.s, c, 1.25, fl*0.6, 0, 0, 0.6);
   }
   // rising bubbles
   for (const b of bubblesSpecs){
@@ -2465,7 +2466,7 @@ function fillAdditive(t, shipMat, info){
     const z = b.z + 0.035*Math.cos(WO*2.0*t + b.ph);
     const al = Math.pow(Math.max(0, Math.sin(PI*clamp(prog, 0.02, 0.98))), 0.55) * 0.8;
     const s = b.s*(0.7 + 0.65*prog);
-    addB.add(x, y, z, s, s*1.08, s, C(prog>0.84 ? 0xffffff : 0x9ff6ff), 1.55, al, WO*2.0*t + b.ph, 0, WO*2.0*t + b.ph*2.0);
+    addB.add(x, y, z, s, s*1.08, s, C(prog>0.84 ? 0xffffff : 0x9ff6ff), 1.2, al*0.78, WO*2.0*t + b.ph, 0, WO*2.0*t + b.ph*2.0);
   }
   // bioluminescent jellyfish
   for (const j of jellySpecs){
@@ -2515,7 +2516,7 @@ function fillAdditive(t, shipMat, info){
       const z = info.z + side*sp*0.72 + wob*side + 0.05*Math.sin(WO*3.0*t + i*0.8);
       const y = waveH(x, z, t) + 0.058, life = 1.0 - i/16.5;
       const al = (0.2 + 0.48*life) * (0.72 + 0.28*Math.sin(WO*5.0*t + i*1.2));
-      addB.add(x, y, z, 0.10 + 0.03*hash1(i), 0.028, 0.066 + 0.015*hash1(i*2.2), C(0xdff8ff), 1.65, al);
+      addB.add(x, y, z, 0.10 + 0.03*hash1(i), 0.028, 0.066 + 0.015*hash1(i*2.2), C(0xdff8ff), 1.35, al);
       if (i%3===0) addB.add(x - 0.02, y + 0.02, z + 0.05, 0.06, 0.04, 0.05, C(0x9ff4ff), 1.4, al*0.6);
     }
     if (i%2===0){
@@ -2526,7 +2527,7 @@ function fillAdditive(t, shipMat, info){
   for (const side of [-1,1]) for (let k=0;k<3;k++){
     const lx = 1.5 + k*0.18, lz = side*(0.30 - k*0.10);
     const wp = M4.point(shipMat, [lx, 0.0, lz]);
-    addB.add(wp[0], waveH(wp[0], wp[2], t) + 0.058, wp[2], 0.12, 0.035, 0.086, C(0xe8fbff), 1.85, 0.55 + 0.25*Math.sin(WO*5.0*t + k + side));
+    addB.add(wp[0], waveH(wp[0], wp[2], t) + 0.058, wp[2], 0.12, 0.035, 0.086, C(0xe8fbff), 1.5, 0.55 + 0.25*Math.sin(WO*5.0*t + k + side));
   }
   for (let i=0;i<14;i++){
     const side = i%2===0 ? 1 : -1, off = hash1(i*3.1 + 2.2);
@@ -2535,7 +2536,7 @@ function fillAdditive(t, shipMat, info){
     const wp = M4.point(shipMat, [lx, 0.02, lz]);
     const py = waveH(wp[0], wp[2], t) + 0.05 + (0.42 + 0.18*hash1(i*7.1))*4.0*u*(1.0 - u)*0.72;
     const al = Math.pow(1.0 - u, 1.2)*0.85, s = (0.046 - 0.025*u)*(0.8 + 0.4*hash1(i*9.2));
-    addB.add(wp[0] - u*0.10, py, wp[2] + side*u*0.05, s, s, s, C(0xf2fdff), 1.9, al);
+    addB.add(wp[0] - u*0.10, py, wp[2] + side*u*0.05, s, s, s, C(0xf2fdff), 1.5, al);
     if (i<6) addB.add(wp[0] - u*0.10, py - 0.026, wp[2] + side*u*0.05, s*0.7, s*0.7, s*0.7, C(0xaef7ff), 1.4, al*0.5);
   }
   // wave-crest foam
@@ -2543,7 +2544,7 @@ function fillAdditive(t, shipMat, info){
     const c = crestSpecs[i], h = waveH(c.x, c.z, t), thr = 0.095*waveAmp;
     if (h > thr){
       const f = clamp((h - thr)/(0.056*waveAmp), 0, 1);
-      addB.add(c.x, h + 0.036, c.z, c.s*(0.8 + 0.5*f), 0.023, c.s*0.9, C(0xe8fbff), 1.45, f*0.5*(0.7 + 0.3*Math.sin(WO*4.0*t + c.ph)));
+      addB.add(c.x, h + 0.036, c.z, c.s*(0.8 + 0.5*f), 0.023, c.s*0.9, C(0xe8fbff), 1.15, f*0.5*(0.7 + 0.3*Math.sin(WO*4.0*t + c.ph)));
     }
   }
   // drifting cherry-blossom petals
@@ -2752,10 +2753,10 @@ function renderFrame(t){
     gl.uniform2f(P.blur.u.uDir, dx, dy);
     gl.bindVertexArray(emptyVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
-  runBright(FB.glassB.tex, FB.halfA, FB.w, FB.h, 0.84, 0.46);
+  runBright(FB.glassB.tex, FB.halfA, FB.w, FB.h, 0.96, 0.42);
   runBlur(FB.halfA.tex, FB.halfB, 1.0/FB.hw, 0.0);
   runBlur(FB.halfB.tex, FB.halfA, 0.0, 1.0/FB.hh);
-  runBright(FB.glassB.tex, FB.quartA, FB.qw, FB.qh, 0.98, 0.42);
+  runBright(FB.glassB.tex, FB.quartA, FB.qw, FB.qh, 1.12, 0.36);
   runBlur(FB.quartA.tex, FB.quartB, 1.0/FB.qw, 0.0);
   runBlur(FB.quartB.tex, FB.quartA, 0.0, 1.0/FB.qh);
   // ---------- PASS 4: composite to canvas (FXAA + ACES + underwater grade + vignette) ----------
@@ -2767,7 +2768,7 @@ function renderFrame(t){
   bindTex(1, FB.halfA.tex);  gl.uniform1i(P.comp.u.uBloomA, 1);
   bindTex(2, FB.quartA.tex); gl.uniform1i(P.comp.u.uBloomB, 2);
   gl.uniform2f(P.comp.u.uTexel, 1.0/FB.w, 1.0/FB.h);
-  gl.uniform1f(P.comp.u.uTime, t); gl.uniform1f(P.comp.u.uExposure, 1.08); gl.uniform1f(P.comp.u.uUnder, underMix);
+  gl.uniform1f(P.comp.u.uTime, t); gl.uniform1f(P.comp.u.uExposure, 1.02); gl.uniform1f(P.comp.u.uUnder, underMix);
   gl.uniform1f(P.comp.u.uDay, dayMix); gl.uniform1f(P.comp.u.uAspect, cf.aspect);
   gl.bindVertexArray(emptyVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.bindVertexArray(null);
